@@ -1,0 +1,2 @@
+== Welcome to the dips-ckm wiki!
+Dette er første siden i en wiki for DIPS sitt arketype bibliotek. Her kan vi legge inn all mulig informasjon som er relevant for arbeidet med kliniske modeller. 
