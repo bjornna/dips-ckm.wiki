@@ -1,0 +1,356 @@
+:source-highlighter: pygments
+:experimental: true
+= Hvordan blande tekst og kodet tekst?
+
+== Bakgrunn 
+Her beskrives løsningen på en svakhet i Template Designer. Problemet er som følger: 
+
+Ofte er det ønskelig å kunne blande fritekst med kodet tekst i openEHR skjema. Dette er enkelt å få til i Arketype Editor. I Template Designer lar det seg ikke gjøre. Teknisk sett er `<<DV_CODED_TEXT>>` en spesialisering av `<<DV_TEXT>>`. Det betyr at alle steder hvor man har definert i Arketypen at det skal være `<<DV_TEXT>>` så kan dette erstattes med `<<DV_CODED_TEXT>>`. 
+
+
+== Utredning 
+
+Problem/diagnose er et element i EVALUATION arketypen Problem/Diagnose. I Arketypen er elementet definert med datatypen DV_TEXT. Det betyr at også DV_CODED_TEXT er tillatt. 
+
+Uttrykt med ADL ser strukturen slik ut: 
+
+[source]
+----
+EVALUATION[at0000] matches {	-- Problem/diagnosis
+  data matches {
+    ITEM_TREE[at0001] matches {	-- structure
+	  items cardinality matches {1..*; unordered} matches {
+		ELEMENT[at0002] matches {	-- Problem/diagnosis name
+		  value matches {
+		    DV_TEXT matches {*}
+          }
+		}
+----
+ADL er en veldig kompakt måte å definere arketypestryktur på. Under er definisjonen av ELEMENT[at0002] i XML format. Legg merke til `children` elementet som er markert fra kbd:[1] til kbd:[2] under.
+
+.Definisjonen av problem med `DV_TEXT`
+[source,xml]
+----
+<children xsi:type="C_COMPLEX_OBJECT">
+    <rm_type_name>ELEMENT</rm_type_name>
+    <occurrences>
+        <lower_included>true</lower_included>
+        <upper_included>true</upper_included>
+        <lower_unbounded>false</lower_unbounded>
+        <upper_unbounded>false</upper_unbounded>
+        <lower>1</lower>
+        <upper>1</upper>
+    </occurrences>
+    <node_id>at0002</node_id>
+    <attributes xsi:type="C_SINGLE_ATTRIBUTE">
+        <rm_attribute_name>value</rm_attribute_name> <1>
+        <existence>
+            <lower_included>true</lower_included>
+            <upper_included>true</upper_included>
+            <lower_unbounded>false</lower_unbounded>
+            <upper_unbounded>false</upper_unbounded>
+            <lower>0</lower>
+            <upper>1</upper>
+        </existence>
+        
+        
+        <children xsi:type="C_COMPLEX_OBJECT"> <2>
+            <rm_type_name>DV_TEXT</rm_type_name>
+            <occurrences>
+                <lower_included>true</lower_included>
+                <upper_included>true</upper_included>
+                <lower_unbounded>false</lower_unbounded>
+                <upper_unbounded>false</upper_unbounded>
+                <lower>1</lower>
+                <upper>1</upper>
+            </occurrences>
+            <node_id />
+        </children> <3>
+        
+        
+    </attributes>
+</children>
+----
+<1> Her defineres det at _ELEMENT_ skal ha en attributt som heter `value`
+<2> Dette er definisjonen av hva attributtet `value` kan inneholde. Som vi ser er det et objekt av typen _DV_TEXT_
+<3> Her slutter definisjonen av `value`
+
+=== Definisjonen av `value`som DV_TEXT
+[source]
+----
+<children xsi:type="C_COMPLEX_OBJECT">
+    <rm_type_name>DV_TEXT</rm_type_name>
+    <occurrences>
+        <lower_included>true</lower_included>
+        <upper_included>true</upper_included>
+        <lower_unbounded>false</lower_unbounded>
+        <upper_unbounded>false</upper_unbounded>
+        <lower>1</lower>
+        <upper>1</upper>
+    </occurrences>
+    <node_id />
+</children>
+----
+
+=== Definisjon av `value`som DV_CODED_TEXT bundet til ICD-10
+Her er definisjonen av `value` som kodet tekst og med knytnint til ICD-10
+[source,xml]
+----
+<children xsi:type="C_COMPLEX_OBJECT">
+    <rm_type_name>DV_CODED_TEXT</rm_type_name>
+    <occurrences>
+        <lower_included>true</lower_included>
+        <upper_included>true</upper_included>
+        <lower_unbounded>false</lower_unbounded>
+        <upper_unbounded>false</upper_unbounded>
+        <lower>1</lower>
+        <upper>1</upper>
+    </occurrences>
+    <node_id />
+    <attributes xsi:type="C_SINGLE_ATTRIBUTE">
+        <rm_attribute_name>defining_code</rm_attribute_name>
+        <existence>
+            <lower_included>true</lower_included>
+            <upper_included>true</upper_included>
+            <lower_unbounded>false</lower_unbounded>
+            <upper_unbounded>false</upper_unbounded>
+            <lower>1</lower>
+            <upper>1</upper>
+        </existence>
+        <children xsi:type="C_CODE_REFERENCE">
+            <rm_type_name>CODE_PHRASE</rm_type_name>
+            <occurrences>
+                <lower_included>true</lower_included>
+                <upper_included>true</upper_included>
+                <lower_unbounded>false</lower_unbounded>
+                <upper_unbounded>false</upper_unbounded>
+                <lower>1</lower>
+                <upper>1</upper>
+            </occurrences>
+            <node_id />
+            <referenceSetUri>terminology:ICD10?subset=ICD10&amp;language=en-GB</referenceSetUri>
+        </children>
+    </attributes>
+</children>
+----
+=== Definisjon av `value`som DV_CODED_TEXT med kodesett lagt inn i Template
+Her er et eksempel på hvordan `value` kan defineres med koder lagt inn i Template Designer. Eksempelet er fra aksekoding i BUP. 
+
+WARNING: For at dette skal fungere må også definisjonen av kodelisten legges inn under terminologi definisjonen. Se <<term_def_bup>>
+
+[source,xml]
+----
+<children xsi:type="C_COMPLEX_OBJECT">
+    <rm_type_name>DV_CODED_TEXT</rm_type_name>
+    <occurrences>
+        <lower_included>true</lower_included>
+        <upper_included>true</upper_included>
+        <lower_unbounded>false</lower_unbounded>
+        <upper_unbounded>false</upper_unbounded>
+        <lower>1</lower>
+        <upper>1</upper>
+    </occurrences>
+    <node_id />
+    <attributes xsi:type="C_SINGLE_ATTRIBUTE">
+        <rm_attribute_name>defining_code</rm_attribute_name>
+        <existence>
+            <lower_included>true</lower_included>
+            <upper_included>true</upper_included>
+            <lower_unbounded>false</lower_unbounded>
+            <upper_unbounded>false</upper_unbounded>
+            <lower>1</lower>
+            <upper>1</upper>
+        </existence>
+        <children xsi:type="C_CODE_PHRASE">
+            <rm_type_name>CODE_PHRASE</rm_type_name>
+            <occurrences>
+                <lower_included>true</lower_included>
+                <upper_included>true</upper_included>
+                <lower_unbounded>false</lower_unbounded>
+                <upper_unbounded>false</upper_unbounded>
+                <lower>1</lower>
+                <upper>1</upper>
+            </occurrences>
+            <node_id />
+            <terminology_id>
+                <value>ARK-ICD</value>
+            </terminology_id>
+            <code_list>F800</code_list>
+            <code_list>F801</code_list>
+            <code_list>F802</code_list>
+            <code_list>F803</code_list>
+            <code_list>F808</code_list>
+            <code_list>F809</code_list>
+            <code_list>F810</code_list>
+            <code_list>F811</code_list>
+            <code_list>F812</code_list>
+            <code_list>F813</code_list>
+            <code_list>F818</code_list>
+            <code_list>F819</code_list>
+            <code_list>F82</code_list>
+            <code_list>F83</code_list>
+            <code_list>F88</code_list>
+            <code_list>F89</code_list>
+            <code_list>2000</code_list>
+            <code_list>2999</code_list>
+        </children>
+    </attributes>
+</children>
+----
+
+== Vedlegg
+
+
+[[DV_CODED_TEXT,DV_CODED_TEXT]]
+=== DV_CODED_TEXT Class
+
+[cols="^1,2,3"]
+|===
+h|*Class*
+2+^h|*DV_CODED_TEXT*
+
+h|*Description*
+2+a|A text item whose value must be the rubric from a controlled terminology, the key (i.e. the  code') of which is the defining_code attribute. In other words: a DV_CODED_TEXT is a combination of a CODE_PHRASE (effectively a code) and the rubric of that term, from a terminology service, in the language in which the data was authored.
+
+Since DV_CODED_TEXT is a subtype of DV_TEXT, it can be used in place of it, effectively allowing the type DV_TEXT to mean  a text item, which may optionally be coded.
+
+Misuse: If the intention is to represent a term code attached in some way to a fragment of plain text, DV_CODED_TEXT should not be used; instead use a DV_TEXT and a TERM_MAPPING to a CODE_PHRASE.
+
+h|*Inherit*
+2+|DV_TEXT
+
+h|*Attributes*
+^h|*Signature*
+^h|*Meaning*
+
+h|*1..1*
+|*defining_code*: `CODE_PHRASE`
+a|The term which the  value' attribute is the textual rendition (i.e. rubric) of.
+|===
+
+[[DV_TEXT, DV_TEXT]]
+=== DV_TEXT Class
+
+[cols="^1,2,3"]
+|===
+h|*Class*
+2+^h|*DV_TEXT*
+
+h|*Description*
+2+a|A text item, which may contain any amount of legal characters arranged as e.g. words, sentences etc (i.e. one DV_TEXT may be more than one word). Visual formatting and hyperlinks may be included.
+
+A DV_TEXT can be  coded  by adding mappings to it.
+
+Fragments of text, whether coded or not are used on their own as values, or to make up larger tracts of text which may be marked up in some way, eventually going to make up paragraphs.
+
+h|*Inherit*
+2+|DATA_VALUE
+
+h|*Attributes*
+^h|*Signature*
+^h|*Meaning*
+
+h|*1..1*
+|*value*: `String`
+a|Displayable rendition of the item, regardless of its underlying structure. For DV_CODED_TEXT, this is the rubric of the complete term as provided by the terminology service. No carriage returns, line feeds, or other non-printing characters permitted.
+
+h|*0..1*
+|*hyperlink*: `DV_URI`
+a|Optional link sitting behind a section of plain text or coded term item.
+
+h|*0..1*
+|*formatting*: `String`
+a|A format string of the form  name:value; name:value... , e.g. "font-weight : bold; font-family : Arial; font-size : 12pt;".
+
+Values taken from W3C CSS2 properties lists  back-ground  and  font .
+
+h|*0..1*
+|*mappings*: `List<TERM_MAPPING>`
+a|Terms from other terminologies most closely matching this term, typically used where the originator (e.g. pathology lab) of information uses a local terminology but also supplies one or more equivalents from well known terminologies (e.g. LOINC).
+
+h|*0..1*
+|*language*: `CODE_PHRASE`
+a|Optional indicator of the localised language in which the value is written. Coded from openEHR Code Set  languages . Only used when either the text object is in a different language from the enclosing ENTRY, or else the text object is being used outside of an ENTRY or other enclosing structure which indicates the language.
+
+h|*0..1*
+|*encoding*: `CODE_PHRASE`
+a|Name of character encoding scheme in which this value is encoded. Coded from openEHR Code Set  character sets . Unicode is the default assumption in openEHR, with UTF-8 being the assumed encoding. This attribute allows for variations from these assumptions.
+
+h|*Invariant*
+2+a|*_Valid_value_*: not value.is_empty and then not (value.has(CR) or value.has(LF))
+
+h|
+2+a|*_Language_valid_*: language /= Void implies code_set (Code_set_id_languages).has_code (language)
+
+h|
+2+a|*_Encoding_valid_*: encoding /= Void implies code_set (Code_set_id_character_sets).has_code (encoding)
+
+h|
+2+a|*_Mappings_valid_*: mappings /= void implies not mappings.is_empty
+
+h|
+2+a|*_Formatting_valid_*: formatting /= void implies not formatting.is_empty
+|===
+
+[[term_def_bup]]
+=== Term definisjoner for BUP koder 
+Når man legger inn koder i Template så må også navn på kodene legges inn. Under er strukturen for dette for BUP eksempelet. 
+
+[source,xml]
+----
+ 
+<term_definitions code="F800">
+    <items id="text">Spesifikk artikulasjonsforstyrrelse</items>
+</term_definitions>
+<term_definitions code="F801">
+    <items id="text">Ekspressiv språkforstyrrelse</items>
+</term_definitions>
+<term_definitions code="F802">
+    <items id="text">Impressiv språkforstyrrelse</items>
+</term_definitions>
+<term_definitions code="F803">
+    <items id="text">Ervervet afasi med epilepsi [Landau-Kleffners syndrom]</items>
+</term_definitions>
+<term_definitions code="F808">
+    <items id="text">Andre spesifiserte utviklingsforstyrrelser av tale og språk</items>
+</term_definitions>
+<term_definitions code="F809">
+    <items id="text">Uspesifisert utviklingsforstyrrelse av tale og språk</items>
+</term_definitions>
+<term_definitions code="F810">
+    <items id="text">Spesifikk leseforstyrrelse</items>
+</term_definitions>
+<term_definitions code="F811">
+    <items id="text">Spesifikk staveforstyrrelse</items>
+</term_definitions>
+<term_definitions code="F812">
+    <items id="text">Spesifikk forstyrrelse i regneferdighet</items>
+</term_definitions>
+<term_definitions code="F813">
+    <items id="text">Blandet utviklingsforstyrrelse i skoleferdigheter</items>
+</term_definitions>
+<term_definitions code="F818">
+    <items id="text">Andre utviklingsforstyrrelser i skoleferdigheter</items>
+</term_definitions>
+<term_definitions code="F819">
+    <items id="text">Uspesifisert utviklingsforstyrrelse i skoleferdigheter</items>
+</term_definitions>
+<term_definitions code="F82">
+    <items id="text">Spesifikk utviklingsforstyrrelse i motoriske ferdigheter</items>
+</term_definitions>
+<term_definitions code="F83">
+    <items id="text">Blandet utviklingsforstyrrelse i spesifikke ferdigheter</items>
+</term_definitions>
+<term_definitions code="F88">
+    <items id="text">Andre forstyrrelser av psykologisk utvikling</items>
+</term_definitions>
+<term_definitions code="F89">
+    <items id="text">Uspesifisert forstyrrelse av psykologisk utvikling</items>
+</term_definitions>
+<term_definitions code="2000">
+    <items id="text">Ingen påvist tilstand på akse 2</items>
+</term_definitions>
+<term_definitions code="2999">
+    <items id="text">Mangelfull informasjon for å kode på akse 2</items>
+</term_definitions>
+----
