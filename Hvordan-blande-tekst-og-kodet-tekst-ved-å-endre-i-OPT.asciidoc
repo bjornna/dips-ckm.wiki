@@ -76,7 +76,7 @@ ADL er en veldig kompakt måte å definere arketypestryktur på. Under er defini
 <3> Her slutter definisjonen av `value`
 
 === Definisjonen av `value`som DV_TEXT
-[source]
+[source,xml]
 ----
 <children xsi:type="C_COMPLEX_OBJECT">
     <rm_type_name>DV_TEXT</rm_type_name>
